@@ -51,16 +51,25 @@ class ProcessHeightmapMixin:
 
         return img
 
-    def generate_contour_vertices(self, arr):
+    def generate_contour_vertices(self, arr, perimeter_ratio=0):
         """Detect the coordinates of the outlines of white regions
            in an image with a black background
             Args:
                arr (numpy.ndarray) Grayscale (1-channel) image
+               perimeter_ratio (float):
+                    Specify the maximum allowable distance between the original outline (sequence of points)
+                    and the sides of the approximated polygon as a percentage of the perimeter.
+                    Set this value to a number greater than 0.
+                    To retain more vertices, specify a smaller value (e.g., 0.01).
         """
         _, thresh = cv2.threshold(arr, 127, 255, cv2.THRESH_BINARY)
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         for contour in contours:
+            if perimeter_ratio > 0:
+                perimeter = cv2.arcLength(contour, True)
+                contour = cv2.approxPolyDP(contour, epsilon=perimeter * perimeter_ratio, closed=True)
+
             if (m := cv2.moments(contour))['m00'] == 0:
                 continue
 
