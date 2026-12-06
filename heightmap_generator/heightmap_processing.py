@@ -62,6 +62,9 @@ class ProcessHeightmapMixin:
                     Set this value to a number greater than 0.
                     To retain more vertices, specify a smaller value (e.g., 0.01).
         """
+        # contours: Tuples of contour coordinates (x, y), where the top-left corner is (0, 0)
+        #  (each contour is an ndarray with shape=(N, 1, 2))
+        # Note that when accessing an image array, the order is reversed—it’s img[y, x].
         _, thresh = cv2.threshold(arr, 127, 255, cv2.THRESH_BINARY)
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
