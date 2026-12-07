@@ -86,3 +86,50 @@ class ProcessHeightmapMixin:
                 vertices = vertices[::-1]
 
             yield center, vertices
+
+    def find_connected_region_centroids(self, arr, relative_thresh=0.3,
+                                        min_pixels=10, min_clearance=6.0, debug=False):
+        """Calculate the centroid for each connected region (blob) in a binarized image.
+            Args:
+                array (numpy.ndarray): Binary imageshape; dtype=uint8.
+                relative_thresh (float): Threshold for the area ratio relative to the maximum area.
+                min_pixels (float): Minimum Area (Number of Pixels).
+                min_clearance: The minimum radius (in pixels) to keep away from the black area.
+                debug (bool): If True, an image with red circles marked at the detected centers is output.
+        """
+        # labels: The values in the array are the label numbers of the regions
+        # to which each pixel belongs, and they correspond directly to the index numbers in other returns.
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(arr)
+        centers = []
+
+        # The total number of labels, including the background (index 0).
+        if num_labels <= 1:
+            return centers
+
+        # Retrieve only the area arrays for all labels at once
+        # (excluding those with a background value of 0)
+        areas = stats[1:, cv2.CC_STAT_AREA]
+        max_area = np.max(areas)
+
+        if max_area < min_pixels:
+            return centers
+
+        thresh_area = max(max_area * relative_thresh, min_pixels)
+        valid_indices = np.where(areas >= thresh_area)[0] + 1
+
+        for i in valid_indices:
+            mask = (labels == i).astype(np.uint8)
+            dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+            # max_val: The radius of the largest inscribed circle within that region.
+            _, max_val, _, max_loc = cv2.minMaxLoc(dist)
+
+            if max_val >= min_clearance:
+                centers.append((float(max_loc[0]), float(max_loc[1])))
+
+        if debug:
+            img = cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
+            for x, y in centers:
+                cv2.circle(img, (int(x), int(y)), int(min_clearance), (0, 0, 255), 1)
+            cv2.imwrite('center_position.png', img)
+
+        return centers
