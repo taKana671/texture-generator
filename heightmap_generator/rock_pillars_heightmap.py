@@ -68,7 +68,11 @@ class RockPillarsHeightmap(NoiseProcessMixin):
 
             if self.exclude_edge_cells:
                 coords = np.column_stack([y_indices, x_indices])
-                targets = [0, 255]
+
+                targets = [0, h - 1]
+
+                if w != h:
+                    targets.append(w - 1)
 
                 if np.any(np.isin(coords, targets)):
                     continue
