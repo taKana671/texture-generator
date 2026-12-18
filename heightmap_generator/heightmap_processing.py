@@ -1,6 +1,8 @@
 import numpy as np
 import cv2
 
+from ..utils.output_image import output
+
 
 class ProcessHeightmapMixin:
 
@@ -130,6 +132,6 @@ class ProcessHeightmapMixin:
             img = cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
             for x, y in centers:
                 cv2.circle(img, (int(x), int(y)), int(min_clearance), (0, 0, 255), 1)
-            cv2.imwrite('center_position.png', img)
+            output(img, 'center_position.png')
 
         return centers
